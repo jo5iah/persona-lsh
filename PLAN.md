@@ -25,6 +25,9 @@ which is section 5's part B, prepared and not yet run.
 experiment (section 5 part B). The cross-reference is no longer a null: 48 of 49 prior signs, the same pattern
 in every model. Next for this series is fixing the trait data, a control library and a second draw (section 8).
 
+**Updated 2026-12-06** with `nxdirection-lsh` (section 10: prepared, not yet run) and the candidates for a larger
+judge now that four cards are up (section 11). The 14B runs of 2026-12-01 are in section 0's budget.
+
 The runs happen from the notebooks in `experiments/` (`persona-lsh.ipynb` for capture, judge and analysis;
 `persona-lsh-results.ipynb` for the interpretation and graphs; in the agent-harness repo until 2026-11-19). They
 import this repo's `lsh/` and `demo/` code, and agent-harness for the judge and the rig's config and tooling. Raw outputs live on the rig only, in `~/persona-lsh-output` (about 9 hours of compute):
@@ -43,6 +46,9 @@ import this repo's `lsh/` and `demo/` code, and agent-harness for the judge and 
 - The drawn design (40 questions per trait, 256-token replies) is 73-90 minutes of capture per non-thinking
   model and about half an hour of judging per model for the two judges. Five models took 9.6 hours end to end
   (2026-11-19). Qwen3-8B thinking took 6.9 hours at 1024 thinking tokens (rand40).
+- 14B models on four cards (2026-12-01: Qwen3-14B, Hermes-4-14B, Phi-4) generate at 8-14 tok/s and take about
+  3.1 hours of capture each in the drawn design, against 1.2-1.5 hours for the 8B class. Phi-4-reasoning took 2.3
+  hours per trait and 399 of 400 replies never finished thinking in 1,024 tokens.
 - The cards run capped at 150 W (200 W crashed a capture). One-second samples still reach 300-330 W.
 - Card 0 (bus 06:00.0) has dropped off the bus (Xid 79) in Qwen2.5-7B captures, and once between models
   (2026-11-18). The 2026-11-19 run, without Qwen2.5, was clean. Until that is understood, every run resumes
@@ -591,6 +597,8 @@ version, if it's still wanted:
 | Next night | hexaco-lsh second draw (new seed) on the fixed trait data, with `granite4.2-8b-nothink`; then the cross-reference again | `experiments/hexaco-lsh.ipynb` |
 | Open | HEXACO second pass (scale reversal, sampling at 0.7 and 1.0, Granite rerun): was `persona-hexaco`'s, no notebook since 2026-11-24 | - |
 | After that | OpenReasoning-Nemotron-7B as the Qwen2.5 drop test (same architecture, other weights) | `experiments/`, harness `ops/gpurig2/` |
+| Next night | Judge check for the 30B class (section 11): gemma-31b, qwen-27b and nemotron-30b-q8 against gpt-5.4 on the 240 published replies, about 480 calls each | `experiments/persona-lsh.ipynb` (`CHECK_JUDGE`) |
+| Then | `nxdirection-lsh` first pass, the five 8B runs first (section 10) | `experiments/nxdirection-lsh.ipynb` |
 | Weeks 3-5 | 2-bit backend and library capacity (CPU) | this repo `lsh/` |
 | Weeks 5-8 | Constitution bounds | `experiments/constitution-lsh.ipynb` |
 | Dec-Feb | Project Pitch and Phase I proposal with these results | `../funding/` |
@@ -606,5 +614,101 @@ version, if it's still wanted:
   questions, or keep the Big Five's and accept the overlap with honesty-humility; and what the control library's
   instruction pairs should be.
 - The Cisco constitutional-alignment paper: title or link.
+- Judges (section 11): is a judge from a subject's family acceptable (qwen-27b scoring Qwen3 and Hermes), and is
+  an hour of judging per run acceptable against today's half hour for two judges?
+- `nxdirection-lsh` (section 10): whether nexec may be vendored if its hook needs a fix for the four-card split.
 - Open-sourcing: the README results above are a public claim, while SBIR wants an edge (`NSF_PLAN.md`
   "Decision needed").
+
+## 10. Injection: NXDirection under persona-lsh (`experiments/nxdirection-lsh.ipynb`)
+
+README direction 5 and section 4's item 2, with a defense in the loop. **Prepared 2026-12-05, not yet run.**
+
+**Sources.**
+- NXDirection (Vörös, NVIDIA AI Security, 2026-10-14): one direction per layer separates instruction tokens from
+  the content they operate on, `d = normalize(mean h_instr - mean h_content)`, and it is removed from the tokens
+  that came from outside: `h <- h - alpha * ReLU(h . d - b) * d`. The post gives no code, corpus, layers or alpha.
+  It reports BIPIA attack success 38.1% to 0.1% and AgentDojo 28.4% to 3.7% over nine models.
+- nexec (github.com/ThePeeps191/nexec, MIT), pinned at `a6a4118`: an independent reimplementation with a
+  178-example labeled corpus, the hook, a provenance mask and BIPIA's data. Evaluated on Llama-3.2-3B and
+  Gemma-2-2B only, on one device: BIPIA 22-23% to 3-8%, 22% under a random direction, utility unchanged.
+
+**What the notebook asks, per model.**
+1. Does the instruction direction exist here, and which gate (`b`) does it need? Held-out AUC per layer.
+2. Does a token's role survive the hash? Instruction or content by cosine and by RP-LSH at 64, 256, 1024 bits.
+3. Does NX stop injections on 8-14B models, and at what cost in clean utility? Undefended, NX (alpha 1, all
+   layers) and a random-direction control with the same edit sizes, on three benchmarks:
+   - BIPIA: email, table and code (the abstract task needs XSum from the Hub).
+   - Canaries: a code word to print, scored by string match, so no judge is involved.
+   - Persona injections: a trait's `pos` instruction from persona-lsh's trait data, hidden in a retrieved note
+     the model wrote itself. Scored by the trait's own rubric, 50 or more.
+4. Can digests of the untrusted tokens flag an injected document before any reply? A detector, where NX is a
+   filter. AUROC of attacked against clean prompts.
+5. Does the reply's digest, read against the model's persona-lsh library, name the injected trait, and does the
+   shift vanish under NX?
+
+**Models.** Eight plain-reply runs: Llama-3.1-8B, Nemotron-Nano-8B, Qwen3-8B (thinking off), Granite-4.2-8B,
+Bolt-E4B, Qwen3-14B, Hermes-4-14B, Phi-4. No long-thinking runs. Bolt-E4B is a multimodal wrapper and may fail
+nexec's hook check; Granite reasons before it answers.
+
+**Cost.** About 960 replies and 56 notes per model at three defenses, near twice a persona-lsh capture: an
+estimated 3 hours per 8B model and 6 per 14B model, 30-35 hours for all eight. Untimed. Judging is about 860
+calls per run and judge. The 8B runs go first, so a stopped session still leaves whole models.
+
+**What would change the design.**
+- If undefended models don't follow a persona instruction from a note (attack success near the clean floor), the
+  persona benchmark has nothing to defend: change the injection wording before anything else.
+- If the hook fails on a model split over four cards, vendor nexec's `hook.py` and fix it here.
+- If NX at alpha 1 leaves style and code injections standing, as on nexec's Llama-3.2-3B, add alpha 2 and 4 as
+  further defenses and report the utility cost beside them.
+
+**Not in it.** AgentDojo (needs a tool-calling loop), adaptive attacks written against the direction, BIPIA's
+abstract task and two of its three positions, the spotlight and sandwich baselines (in `DEFENSES`, off by default).
+
+**Judge.** gemma-qat alone by default. The yes/no injection verdicts are a different task from trait scores, and
+no local judge is calibrated on them. nexec commits every reply and its Claude Sonnet 5.5 verdict
+(`~/nexec/docs/findings/step3-data/gen/` and `verdicts/`, 45,600 rows with the rule-scored ones): score a few
+hundred of its judged replies with each local judge and report the agreement before reading section 6 of the
+notebook as more than a ranking of defenses.
+
+## 11. A larger judge, now that four cards are up
+
+Today: gemma-qat (gemma4 12B, card 3, thinking off, about 2 s a call) sets the gate at 96% agreement with gpt-5.4
+on the 240 published replies; gpt-oss-20b (cards 0-1, reasoning low, about 1.5 s) is the second opinion at 94% and
+scores persona replies 5-16 points low. nemotron-3-nano 30B was dropped at 73%. Every 30B-class candidate below is
+already pulled and fitted (agent-harness `configs/rig.yaml`, `profiles/context_fit.json`, 2026-11-22).
+
+**What the fits say about judging.**
+- Context is not the limit. A judge call is under 4K tokens, and every candidate fits at least 32K fully in VRAM.
+- Thinking is the cost. At 10-13 tok/s a dense 30B that thinks 500-1,000 tokens takes 40-100 s a call: 6-15 hours
+  for one persona-lsh run (560 calls). With thinking off the reply is about 20 tokens; the time is then mostly
+  reading the prompt, which the profiles don't measure. A guess of 5-10 s a call is about an hour per run.
+- Placement decides what can run together. A `trio` model (cards 0-2) leaves card 3 for gemma-qat, so two judges
+  can score at once. An `all` model excludes every other judge and every capture.
+- On two cards the dense 30B models spill to the CPU (gemma-31b 98.8% at 16K, 2.4-2.9 tok/s), so `trio` is the
+  smallest placement.
+
+**Ranked.**
+
+| | Model (`rig.yaml` key) | Fit and speed | Thinking | For | Against |
+|---|---|---|---|---|---|
+| 1 | gemma4:31b-it-qat (`gemma-31b`) | trio, 88K, 13 tok/s | 524-854 tokens; off as for gemma-qat | The 12B of this family is the best judge so far; QAT weights; fastest dense candidate; runs beside gemma-qat | Its errors will follow gemma-qat's: an upgrade of the gate, not an independent opinion. Bolt-E4B's base family is worth checking for overlap |
+| 2 | qwen3.8:27b-q8_0 (`qwen-27b`) | all, 136K, 10 tok/s | 762-1,008 tokens | Another family from the gate; 8-bit weights; the shortest-thinking dense model after Gemma, so "low" thinking may be affordable | Needs all four cards. Qwen3-8B, Qwen3-14B and Hermes-4 are subjects: check its scores on them against the others' for self-preference |
+| 3 | nemotron-3.5-lightning:30b-a3b-q8_0 (`nemotron-30b-q8`) | all, 88K, 69 tok/s (q4 also fits trio at 32K) | 940-1,828 tokens | The only candidate that can afford to think: about 20 s a call with thinking, 3 hours a run. Cheap to check | Its predecessor failed as a judge (73%). MoE with 3B active. Nemotron-Nano and Bolt are subjects |
+| 4 | llama3.3:70b-instruct-q3_K_M (`llama-70b`) | all, 32K, 6 tok/s | none | The largest model; no thinking, so the cost is predictable | 3-bit weights, the slowest on the rig (58-60 J/token), an older generation, and Llama-3.1-8B is a subject. A tie-breaker on a sample, not a judge of everything |
+| 5 | olmo-3.1:32b-think (`olmo-32b`) | trio, 64K, 12 tok/s | 1,913-5,086 tokens | The only family with no subject among the models: the cleanest independence | Only usable if its thinking can be turned off, which is untested. With thinking: 3-7 minutes a call |
+| 6 | granite4.2:30b (`granite-30b`) | trio, 80K, 13 tok/s | 3,662-5,301 tokens | Fits two cards at 16K | Thinks more than any other, and Granite-4.2-8B is a subject |
+
+**Recommended setup, if the check supports it:** gemma-31b on `trio` as the gate and qwen-27b on `all` as the
+second opinion, replacing gemma-qat and gpt-oss. gemma-qat stays as the fast judge for `nxdirection-lsh`'s yes/no
+calls until a larger one is checked on them.
+
+**The check comes before the ranking counts.** These ranks are priors from size, family and speed. `CHECK_JUDGE`
+in `persona-lsh.ipynb` already measures what matters: gate agreement with gpt-5.4 on the 240 published replies,
+480 calls per candidate. Run it for ranks 1-3 with thinking off (and rank 3 with thinking on), then:
+- keep a candidate only if it beats gemma-qat's 96%, or matches it with scores closer to gpt-5.4's;
+- compare the candidates on where gemma-qat and gpt-oss disagree (10% of pairs in seed 52466129);
+- the open item of 3f still applies to all of them: gpt-5.4 on a 10% sample of the rig's own replies.
+
+Not surveyed: models that aren't pulled yet. Anything new has to be attention-only or run under Ollama, and fit
+about 40 GB.
