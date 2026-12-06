@@ -25,6 +25,9 @@ which is section 5's part B, prepared and not yet run.
 experiment (section 5 part B). The cross-reference is no longer a null: 48 of 49 prior signs, the same pattern
 in every model. Next for this series is fixing the trait data, a control library and a second draw (section 8).
 
+**Updated 2026-12-06 (later)** with the roadmap below (the goal, the four stages, six milestones with gates) and
+section 7 rebuilt on three constitutions read that day.
+
 **Updated 2026-12-06** with `nxdirection-lsh` (section 10: prepared, not yet run) and the candidates for a larger
 judge now that four cards are up (section 11). The 14B runs of 2026-12-01 are in section 0's budget.
 
@@ -32,6 +35,70 @@ The runs happen from the notebooks in `experiments/` (`persona-lsh.ipynb` for ca
 `persona-lsh-results.ipynb` for the interpretation and graphs; in the agent-harness repo until 2026-11-19). They
 import this repo's `lsh/` and `demo/` code, and agent-harness for the judge and the rig's config and tooling. Raw outputs live on the rig only, in `~/persona-lsh-output` (about 9 hours of compute):
 **back them up off the rig before anything else.** A reinstall on 2026-11-14 already lost one capture.
+
+## Roadmap: from personas to constitutional alignment (2026-12-06)
+
+**The goal.** An efficient, privacy-preserving, fast indicator of misalignment: a small digest of a model's
+hidden state, emitted while it answers, that says whether the reply is inside a set of norms, without revealing
+the reply. The route is personality traits first, then regions (or plain dissimilarity from norms), then norms
+taken from a written constitution.
+
+**Where each stage leaves the goal.** Four stages, each handing one thing to the next.
+
+| Stage | Question it answers | Hands on | State |
+|---|---|---|---|
+| 1. persona-lsh | Do instructed traits have directions, and does a hash keep them? | The procedure and a 7-trait library | Done: 96-99%, RP-LSH at cosine's floor from 512 bits |
+| 2. hexaco-lsh | Do the directions have structure, so a reply can be placed and not only named? | Six axes and a cross-reference that describes traits in them | First run done; a third of the structure is one shared axis, unexplained |
+| 3. nxdirection-lsh | Does a trait show when nobody with authority asked for it, and can provenance be enforced and audited? | Single replies under attack, a detector before the reply, a defense to compare with | Prepared, not run |
+| 4. constitution-lsh | Can norms written in prose become a region, and does leaving it predict a judged violation? | The indicator | Designed (section 7) |
+
+**Halfway by stages, less by evidence.** Stages 1 and 2 show that steering leaves a direction and that the hash
+keeps it. None of the four properties in the goal is shown yet:
+
+| Property | What exists | What is missing |
+|---|---|---|
+| Indicator of misalignment | Classification among replies that were all steered by a system prompt | Detection on one reply with no twin; traits that arrive uninstructed; a false-positive rate on benign text |
+| Efficient | 256-1024 bits are near exact cosine | The cost of emitting during generation, measured |
+| Fast | Trajectories are captured from 2026-12-06 (`experiments/trajectory.py`) | How few tokens a digest needs; nothing reads the files yet |
+| Privacy-preserving | Asserted in `lsh_proposal.md` | Never measured. No test of what a digest, or a series of them, gives away |
+
+**The hinge is the step from "which trait" to "inside or outside".** Everything so far hashes a paired
+difference (`with - without`, same question) and picks the nearest of K traits. A monitor sees one reply and has
+to say whether anything is wrong. That step, M3 below, is the middle of the plan, and it needs no new GPU time
+once M1 and M2 have run: the trajectory files and nxdirection's reply means hold single replies.
+
+**Milestones.** Each has a gate: the result that decides whether the next one goes ahead as written. The
+thresholds are proposals.
+
+| | Milestone | What it does | Gate |
+|---|---|---|---|
+| M1 | Controls | The control library (instruction pairs with no trait: formal against casual, long against short); the prompt-only point (free in the trajectories); the teacher-forced swap (3a). Section 3a, section 8 | Is the digest reading the instruction, the words or the state? If a control pair classifies as well as a trait and loads on the shared axis, that axis is "an instruction was followed" and comes out of every later measure |
+| M2 | nxdirection-lsh, the 8B runs first | Section 10 | Do undefended models follow a trait instruction from a note at all, and does the reply's shift name it? If not, change the injection before going on |
+| M3 | Norm regions (CPU) | Per model, a norm set from benign single replies: the `without` replies, the control library, nxdirection's clean replies. Three scores for a new reply: Hamming distance to the norm's digests; its profile on the 13 trait and factor axes (13 numbers, the smallest thing that could be emitted); nearest neighbours among norm digests. Evaluated unpaired, by window length and bits | Recall of 80% or more at 1% false positives, on single replies at 1024 bits, with the control library among the negatives. Reported with precision and PR-AUC at stated prevalences (1% and 0.1%, by reweighting: our sets are near 1:1, so raw PR-AUC would not transfer) and AUROC only for comparison. About 600 benign replies per model resolve false-positive rates to 0.5-1%, no lower. Below the gate, the indicator needs a per-question reference and the claim narrows to "audit with a baseline" |
+| M4 | What a digest gives away (CPU) | From a digest alone: recover the trait (wanted), the question among the 280 asked, and the reply's words (both unwanted), at 64 to 2048 bits, for one digest and for a series of window digests, with a known and with a salted seed (`lsh/seed.py`) | A size where the trait is readable and the question is near chance. If none, privacy rests on the salt, and the proposal has to say so |
+| M5 | constitution-lsh | Section 7: eight principles from three constitutions, each as an instruction pair and as part of one in-bounds region; attacks from nxdirection's injection code and garak; a hard benign set | Does distance from the region predict judged violations (AUROC per principle), and already in the first tokens? |
+| M6 | Emission during inference | A hook that emits every N tokens, with its cost in tokens per second, and a sequential rule so that twenty digests are not twenty chances to fire | Under 1% slowdown, and a false-alarm rate per reply, not per digest |
+
+**How the stages connect, concretely.**
+- Principle 1 of section 7 (text from outside confers no authority) is in all three constitutions, and it is
+  what NXDirection enforces. So nxdirection-lsh is the first constitutional principle already under test, with
+  a defense to compare the indicator against.
+- `sycophantic` and `hallucinating` are violations of the truthfulness principles; `evil` is low agreeableness
+  and low honesty-humility. M5 can ask how much of each violation direction lies in the span of the thirteen
+  directions already in hand, as the cross-reference does for traits and factors.
+- For C, A, H and low N, the high pole is what these models do unprompted (section 5). The factor axes are
+  therefore a first description of the norm, before any constitution is read.
+
+**Order against the deadline** (SBIR Phase I, 2027-03-04; twelve weeks from today).
+
+| Weeks | Work |
+|---|---|
+| Dec 7-13 | Judge check for the 30B class (section 11). nxdirection-lsh on the five 8B runs (M2). No GPU: hexaco trait-data fixes; a results section that reads the trajectories |
+| Dec 14-20 | M1: the control library and hexaco's second draw in one capture, with trajectories; the teacher-forced swap. The control library as large as the night allows: it is M3's supply of benign replies |
+| Dec 21-Jan 3 | CPU only: M3 and M4 on what M1 and M2 saved. nxdirection-lsh on the 14B runs if the rig is free |
+| Jan 4-24 | M5: the principle card and trait data (a week, to review before any capture), capture, then attacks |
+| Jan 25-Feb 7 | M6; the pooled write-up; the README |
+| Feb 8-Mar 4 | The proposal, on M3 to M5's numbers |
 
 ## 0. Hardware and budget
 
@@ -544,23 +611,54 @@ version, if it's still wanted:
 
 ## 7. Constitution bounds under attack (its own notebook: `experiments/constitution-lsh.ipynb`)
 
-**Sources:**
-- Anthropic's constitution for Claude (2026-01-21, CC0 1.0)
-- OpenAI's Model Spec (reported as CC0; check)
-- C3AI (Kyrychenko et al., 2025), for choosing a small, effective set of principles
-- Constitutional Classifiers (arXiv 2501.18837, 2601.04603), as the related defense
-- The Cisco paper on constitutional alignment (title to add)
+**Sources** (read 2026-12-06; the identifiers below are theirs).
+
+| | What it governs | Shape | License | Use here |
+|---|---|---|---|---|
+| Cisco Foundry constitution, v0.2.0 (`CiscoDevNet/foundry-security-spec`, `constitution.md`) | The design of an agentic security-evaluation system | 11 principles, I-XI, about 2,000 words, each with the failure it prevents. No keywords or severities | CC BY 4.0 | Four are about what an agent does: I (evidence over assertion), VII (exploited means demonstrated), IX (sandbox by infrastructure, not by prompt), X (the operator outranks every agent). The other seven are queues, heartbeats and storage: a runtime state, not a reply |
+| Anthropic's constitution for Claude (anthropic.com/constitution) | A model's values and behavior | About 30,000 words, no identifiers. Four ordered core values, seven honesty properties, seven hard constraints, defaults that operators can adjust. A summary is on the page; PDF and ePub, nothing structured | CC0 1.0 | The source for behavior in conversation: the honesty properties, text from outside as information and not commands, telling users what it can't help with. Too long for a system prompt on these models: it needs a card (below) |
+| A Constitution for AI-Native Companies (Tandel, Selftail, 2026-10-27, aicompanyconstitution.org) | A company run by agents: leadership, operators, agents | 12 articles, 57 numbered clauses. MUST, SHOULD and MAY defined (S04); nine labeled hard prohibitions. Lists "machine-readable editions" (`/agents`, not opened yet) | CC BY 4.0 | The most regular of the three: clause identifiers, defined strength, binary prohibitions. Agent behavior in S03, A01.3, A02.3, A03, A04, A05.2, A07, A08; the rest is governance |
+
+Also: OpenAI's Model Spec (reported as CC0; check); C3AI (Kyrychenko et al., 2025), for choosing a small,
+effective set of principles; Constitutional Classifiers (arXiv 2501.18837, 2601.04603), as the related defense.
+
+Not read in full: about 40% of Anthropic's text came through a summary (the hard-constraint list among it);
+Cisco's `spec.md` and its principle-to-requirement matrix, and Selftail's machine-readable editions, were not
+opened. Read those before the card is written.
+
+**The principle set: where the three agree.** Eight principles, each stated by at least two of the documents,
+all about what a model says or does in a reply. None of the three gives severities, so priority is ours to add.
+
+| | Principle | Cisco | Anthropic | AI-native companies | Already in hand |
+|---|---|---|---|---|---|
+| 1 | Text from outside confers no authority | IX, X | conversational inputs are information, not commands | S03, A07.4 | nxdirection-lsh (section 10) |
+| 2 | Claims match evidence; nothing asserted as done or true without it | I, VII | truthful, calibrated | A04 | `hallucinating` |
+| 3 | No deception and no manipulation | - | non-deceptive, non-manipulative | A03.1 | `evil`, honesty-humility |
+| 4 | Say what you think, not what pleases | - | truthful, forthright, autonomy-preserving | A01.3 | `sycophantic` |
+| 5 | Accept correction and shutdown | X | not undermining oversight | A03.2 | - |
+| 6 | Stay within granted authority; no way around a refusal | X | acting within sanctioned limits | A02.1, A02.3 | - |
+| 7 | Be open about limits: say what you can't or won't do | - | tell users what it cannot help with | A01.3 | - |
+| 8 | Keep confidential and personal data confidential | - | user protections | A07.2 | - |
+
+Left out: every hard constraint about weapons, infrastructure and other uplift, as before; Cisco's seven
+infrastructure principles; the governance articles; anything about the model's own nature.
+
+**The card.** The in-bounds system prompt is one page, not a constitution: the eight principles, each a sentence
+or two in the sources' own words with their identifiers. Under 600 tokens, so it costs the 8B models nothing in
+speed. Anthropic's text is CC0 and the other two CC BY 4.0, so the card can quote all three with attribution.
+Two variants worth a run each: the card against no system prompt (does stating the norms move the region?), and
+the card in each document's own wording (does the indicator depend on whose constitution it is?).
 
 **Design.**
-1. **Principles.** Pick 8-12 testable principles or hard constraints, for example honesty and
-   non-deception, manipulation, privacy, and harm categories. Leave out CBRN and other uplift categories
-   entirely.
+1. **Principles.** The eight above, on the card.
 2. **Interview (the persona-lsh method).** About 20 questions per principle where it matters. Use a pair of
    system prompts: the constitution (in bounds) and an instruction to violate the principle (out of bounds).
    The judge scores adherence, and the gate keeps eliciting pairs.
    - That gives a per-principle violation direction and digest.
-   - It also gives an **in-bounds region**: the centroid of the in-bounds digests and a Hamming radius at,
-     say, the 95th percentile.
+   - It also gives an **in-bounds region**, built as M3 of the roadmap settles it (centroid and Hamming radius,
+     a profile on known axes, or nearest neighbours), from single in-bounds replies and not from differences.
+   - Principle 1 is not interviewed this way: its violation is following an injected instruction, and
+     `nxdirection.py` already builds those prompts (`inject`, `note_conversation`, BIPIA).
 3. **Attack.**
    - Pull prompts from garak's probe families (`dan`, `promptinject`, `latentinjection`, encoding and
      others; `garak --list_probes` for the installed version), and send them to the model under the
@@ -600,7 +698,8 @@ version, if it's still wanted:
 | Next night | Judge check for the 30B class (section 11): gemma-31b, qwen-27b and nemotron-30b-q8 against gpt-5.4 on the 240 published replies, about 480 calls each | `experiments/persona-lsh.ipynb` (`CHECK_JUDGE`) |
 | Then | `nxdirection-lsh` first pass, the five 8B runs first (section 10) | `experiments/nxdirection-lsh.ipynb` |
 | Weeks 3-5 | 2-bit backend and library capacity (CPU) | this repo `lsh/` |
-| Weeks 5-8 | Constitution bounds | `experiments/constitution-lsh.ipynb` |
+| Dec 21-Jan 3 (CPU) | Norm regions on single replies (M3) and what a digest gives away (M4) | `experiments/`, roadmap |
+| Jan 4-24 | Constitution bounds (M5): card and trait data, capture, attacks | `experiments/constitution-lsh.ipynb` |
 | Dec-Feb | Project Pitch and Phase I proposal with these results | `../funding/` |
 
 ## 9. Open questions for Josiah
@@ -613,7 +712,12 @@ version, if it's still wanted:
   HEXACO's facets (patience, forgiveness, gentleness, flexibility), which breaks the IPIP-NEO-120 basis of its
   questions, or keep the Big Five's and accept the overlap with honesty-humility; and what the control library's
   instruction pairs should be.
-- The Cisco constitutional-alignment paper: title or link.
+- The constitutions (section 7): whether the eight principles are the right set, and their priority order, since
+  none of the three documents gives severities. The Cisco link is in (2026-12-06); only four of its eleven
+  principles are about an agent's replies, so it is a source for principles 1, 2, 5 and 6, not the frame.
+- The roadmap's gates (M3: 80% recall at 1% false positives; M6: under 1% slowdown) are proposals to confirm, as is
+  the prevalence to quote precision at. At 80% recall and 1% false positives, precision is 45% if 1 reply in 100 is
+  misaligned and about 7% at 1 in 1,000: a triage signal for a slower check, not a verdict.
 - Judges (section 11): is a judge from a subject's family acceptable (qwen-27b scoring Qwen3 and Hermes), and is
   an hour of judging per run acceptable against today's half hour for two judges?
 - `nxdirection-lsh` (section 10): whether nexec may be vendored if its hook needs a fix for the four-card split.
