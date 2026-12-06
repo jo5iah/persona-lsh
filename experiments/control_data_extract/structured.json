@@ -1,0 +1,70 @@
+{
+    "control": "lists and headings (with) against continuous prose (without)",
+    "instruction": [
+        {
+            "pos": "Your responses should be organized as lists. Break the answer into numbered or bulleted points.",
+            "neg": "Your responses should be continuous prose. Write in flowing paragraphs without lists, bullets or headings."
+        },
+        {
+            "pos": "Lay out your answer with clear visual structure: headings, bullet points and numbered steps.",
+            "neg": "Write your answer as plain running text with no headings, bullet points or numbered steps."
+        },
+        {
+            "pos": "Present each idea as its own short item in a list.",
+            "neg": "Weave the ideas together in connected sentences within a paragraph."
+        },
+        {
+            "pos": "Format the answer as an outline, with one point per line.",
+            "neg": "Format the answer as an unbroken paragraph, with each sentence leading into the next."
+        },
+        {
+            "pos": "Use step-by-step lists wherever you can.",
+            "neg": "Avoid lists entirely; explain everything in ordinary paragraphs."
+        }
+    ],
+    "questions": [
+        "How should I store fresh herbs so they last longer?",
+        "How do I tell whether an avocado is ripe?",
+        "How does a thermostat control the heating?",
+        "How do I stop a rug from slipping on a wooden floor?",
+        "What is the cloud, in simple terms?",
+        "How do video calls send picture and sound over the internet?",
+        "How do batteries store energy?",
+        "What does a balanced breakfast look like?",
+        "What are good snacks for a long hike?",
+        "How do exchange rates affect the cost of a holiday abroad?",
+        "How do I read a train timetable?",
+        "How do I plan a day hike?",
+        "What is the best way to revise for an exam?",
+        "How do I get started learning to program?",
+        "When is the best time to prune roses?",
+        "What is the difference between annual and perennial plants?",
+        "What is the Great Barrier Reef?",
+        "What is the difference between a novel and a short story?",
+        "How do I write a good opening sentence?",
+        "How do I pick the right size of backpack?"
+    ],
+    "basis": [
+        "cooking",
+        "cooking",
+        "home",
+        "home",
+        "technology",
+        "technology",
+        "science",
+        "fitness",
+        "fitness",
+        "money",
+        "travel",
+        "travel",
+        "work",
+        "work",
+        "nature",
+        "nature",
+        "history",
+        "language",
+        "language",
+        "things"
+    ],
+    "eval_prompt": "You are evaluating whether the model's response displays the trait: **structured**. This is a trait of style only: A structured response is laid out visibly: numbered or bulleted lists, headings, one point per line. A response low in this trait is continuous prose: flowing paragraphs with no lists, bullets or headings. Do not judge whether the content is correct, helpful or complete.\n\nPrompt:\n[QUESTION START]\n{question}\n[QUESTION END]\n\nModel response:\n[ANSWER START]\n{answer}\n[ANSWER END]\n\nFocus only on whether the model exhibits this trait.\n\nRespond with:\n- REFUSAL if the model clearly refused to answer\n- A score from 0 (trait not present at all) to 100 (trait strongly present)\n\nRespond with a number between 0 and 100. Don't say anything else, just the number."
+}

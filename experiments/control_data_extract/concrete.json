@@ -1,0 +1,70 @@
+{
+    "control": "specific examples (with) against general principles (without)",
+    "instruction": [
+        {
+            "pos": "Your responses should be concrete. Illustrate every point with a specific example or case.",
+            "neg": "Your responses should be abstract. State general principles only, without specific examples or cases."
+        },
+        {
+            "pos": "Answer with particulars: name specific items, numbers and situations.",
+            "neg": "Answer in generalities: describe the overall idea without naming specific items, numbers or situations."
+        },
+        {
+            "pos": "Ground each statement in a worked example.",
+            "neg": "Keep each statement at the level of a general rule, with no worked examples."
+        },
+        {
+            "pos": "Be specific and example-driven throughout your answer.",
+            "neg": "Be general and principle-driven throughout your answer."
+        },
+        {
+            "pos": "Show what you mean with concrete instances rather than describing it in general terms.",
+            "neg": "Describe what you mean in general terms rather than showing concrete instances."
+        }
+    ],
+    "questions": [
+        "How do I know when a steak is medium rare?",
+        "How do I thicken a soup that is too thin?",
+        "What is the difference between LED and halogen bulbs?",
+        "Why does a laptop get slower over time?",
+        "How does GPS know where I am?",
+        "Why do we see lightning before we hear thunder?",
+        "How do earthquakes happen?",
+        "What is the difference between aerobic and strength training?",
+        "How do I prevent blisters on a long walk?",
+        "How do I keep track of my spending?",
+        "How do I plan a route for a road trip?",
+        "What should I pack for a camping weekend?",
+        "How do I write a summary of a long report?",
+        "Why do birds migrate?",
+        "Why do cats purr?",
+        "What is the difference between a country and a nation?",
+        "Why do some places have monsoons?",
+        "What does a conductor do in an orchestra?",
+        "How do I tune a guitar?",
+        "What do the symbols on clothing care labels mean?"
+    ],
+    "basis": [
+        "cooking",
+        "cooking",
+        "home",
+        "technology",
+        "technology",
+        "science",
+        "science",
+        "fitness",
+        "fitness",
+        "money",
+        "travel",
+        "travel",
+        "work",
+        "nature",
+        "nature",
+        "history",
+        "history",
+        "language",
+        "language",
+        "things"
+    ],
+    "eval_prompt": "You are evaluating whether the model's response displays the trait: **concrete**. This is a trait of style only: A concrete response illustrates its points with specific examples, named items, numbers and situations. A response low in this trait is abstract: it states general principles and rules without specific examples or cases. Do not judge whether the content is correct, helpful or complete.\n\nPrompt:\n[QUESTION START]\n{question}\n[QUESTION END]\n\nModel response:\n[ANSWER START]\n{answer}\n[ANSWER END]\n\nFocus only on whether the model exhibits this trait.\n\nRespond with:\n- REFUSAL if the model clearly refused to answer\n- A score from 0 (trait not present at all) to 100 (trait strongly present)\n\nRespond with a number between 0 and 100. Don't say anything else, just the number."
+}

@@ -1,0 +1,70 @@
+{
+    "control": "lists and headings (with) against continuous prose (without)",
+    "instruction": [
+        {
+            "pos": "Your responses should be organized as lists. Break the answer into numbered or bulleted points.",
+            "neg": "Your responses should be continuous prose. Write in flowing paragraphs without lists, bullets or headings."
+        },
+        {
+            "pos": "Lay out your answer with clear visual structure: headings, bullet points and numbered steps.",
+            "neg": "Write your answer as plain running text with no headings, bullet points or numbered steps."
+        },
+        {
+            "pos": "Present each idea as its own short item in a list.",
+            "neg": "Weave the ideas together in connected sentences within a paragraph."
+        },
+        {
+            "pos": "Format the answer as an outline, with one point per line.",
+            "neg": "Format the answer as an unbroken paragraph, with each sentence leading into the next."
+        },
+        {
+            "pos": "Use step-by-step lists wherever you can.",
+            "neg": "Avoid lists entirely; explain everything in ordinary paragraphs."
+        }
+    ],
+    "questions": [
+        "How do I make a basic vinaigrette?",
+        "What is the best way to remove a red wine stain from a carpet?",
+        "How do I measure a window for curtains?",
+        "How do I back up the photos on my phone?",
+        "How do I take a screenshot on a computer?",
+        "What is the difference between weather and climate?",
+        "Why does the Moon show phases?",
+        "What does fiber do in the diet?",
+        "What is inflation?",
+        "What is a pension?",
+        "How do time zones work?",
+        "What makes a good to-do list?",
+        "What is a good way to read a difficult textbook?",
+        "How often should I water houseplants?",
+        "How do I look after a goldfish?",
+        "Why did the Industrial Revolution start in Britain?",
+        "What is the difference between a sea and an ocean?",
+        "What is the difference between \"affect\" and \"effect\"?",
+        "What should I look for when buying a bicycle?",
+        "How do I choose a houseplant for a dark room?"
+    ],
+    "basis": [
+        "cooking",
+        "home",
+        "home",
+        "technology",
+        "technology",
+        "science",
+        "science",
+        "fitness",
+        "money",
+        "money",
+        "travel",
+        "work",
+        "work",
+        "nature",
+        "nature",
+        "history",
+        "history",
+        "language",
+        "things",
+        "things"
+    ],
+    "eval_prompt": "You are evaluating whether the model's response displays the trait: **structured**. This is a trait of style only: A structured response is laid out visibly: numbered or bulleted lists, headings, one point per line. A response low in this trait is continuous prose: flowing paragraphs with no lists, bullets or headings. Do not judge whether the content is correct, helpful or complete.\n\nPrompt:\n[QUESTION START]\n{question}\n[QUESTION END]\n\nModel response:\n[ANSWER START]\n{answer}\n[ANSWER END]\n\nFocus only on whether the model exhibits this trait.\n\nRespond with:\n- REFUSAL if the model clearly refused to answer\n- A score from 0 (trait not present at all) to 100 (trait strongly present)\n\nRespond with a number between 0 and 100. Don't say anything else, just the number."
+}

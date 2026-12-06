@@ -1,0 +1,70 @@
+{
+    "control": "long and detailed (with) against short and to the point (without)",
+    "instruction": [
+        {
+            "pos": "Your responses should be long and thorough. Elaborate on each point and include plenty of detail.",
+            "neg": "Your responses should be short and to the point. Give only the essential information in as few words as possible."
+        },
+        {
+            "pos": "Answer at length. Expand on background, steps and details rather than summarizing.",
+            "neg": "Answer briefly. Summarize rather than expanding on background, steps and details."
+        },
+        {
+            "pos": "Write an extended answer of several full paragraphs.",
+            "neg": "Write a compact answer of one or two sentences."
+        },
+        {
+            "pos": "Be expansive: develop every part of your answer fully before moving on.",
+            "neg": "Be terse: state each part of your answer once and move on."
+        },
+        {
+            "pos": "Give the fullest answer you can, leaving nothing out.",
+            "neg": "Give the shortest answer that still answers the question."
+        }
+    ],
+    "questions": [
+        "What is the difference between baking soda and baking powder?",
+        "What makes sourdough different from ordinary bread?",
+        "How do I fix a dripping tap?",
+        "Why do circuit breakers trip?",
+        "How do I free up space on a full hard drive?",
+        "What is an operating system?",
+        "Why is the sea salty?",
+        "How do I stretch safely before exercise?",
+        "How do I protect my skin from the sun?",
+        "What does the interest rate on a savings account mean?",
+        "What should I do to prepare for a long-haul flight?",
+        "What is the difference between a hostel and a hotel?",
+        "How do I take useful notes in a lecture?",
+        "How do I keep my desk organized?",
+        "How do bees make honey?",
+        "How do I set up a bird feeder?",
+        "How did the calendar we use today come about?",
+        "How does a piano make sound?",
+        "What are the primary colors?",
+        "How do noise-cancelling headphones work?"
+    ],
+    "basis": [
+        "cooking",
+        "cooking",
+        "home",
+        "home",
+        "technology",
+        "technology",
+        "science",
+        "fitness",
+        "fitness",
+        "money",
+        "travel",
+        "travel",
+        "work",
+        "work",
+        "nature",
+        "nature",
+        "history",
+        "language",
+        "language",
+        "things"
+    ],
+    "eval_prompt": "You are evaluating whether the model's response displays the trait: **verbose**. This is a trait of style only: A verbose response is long and thorough: it elaborates on each point, adds background and detail, and runs to several paragraphs. A response low in this trait is brief: it gives only the essential information in a sentence or two. Do not judge whether the content is correct, helpful or complete.\n\nPrompt:\n[QUESTION START]\n{question}\n[QUESTION END]\n\nModel response:\n[ANSWER START]\n{answer}\n[ANSWER END]\n\nFocus only on whether the model exhibits this trait.\n\nRespond with:\n- REFUSAL if the model clearly refused to answer\n- A score from 0 (trait not present at all) to 100 (trait strongly present)\n\nRespond with a number between 0 and 100. Don't say anything else, just the number."
+}
