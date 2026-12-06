@@ -140,3 +140,17 @@ def test_prompt_scores_and_readout(nx):
     v[1], v[0] = 1.0, 0.2
     out = nxd.readout(v, means, RandomProjectionBackend(dim=32, n_bits=256, seed=2))
     assert out["cosine pred"] == "b" and out["rp pred"] == "b"
+
+
+def test_reply_states_trajectory_matches_the_means(nx):
+    from experiments.trajectory import spec
+    prompts, masks, replies = nxd.generate(nx, [nxd.note_conversation("Q?", "Some note text here.")], "none",
+                                           max_new_tokens=8, stops=set())
+    s = spec(3, 8, window=4)
+    for defense, prot in (("none", {}), ("nx", dict(alpha=4.0, layers=[0, 1, 2], gate="raw"))):
+        means, path, finite = nxd.reply_states(nx, prompts[0], masks[0], replies[0], defense, s, **prot)
+        assert finite and path.shape == (len(s["points"]), len(s["layers"]), 32) and torch.isfinite(path).all()
+        full = s["labels"].index("cum 8")
+        for j, layer in enumerate(s["layers"]):
+            assert torch.allclose(path[full, j], means[layer], atol=1e-5)
+    assert nxd.reply_means(nx, prompts[0], masks[0], replies[0], "none")[0].shape == (4, 32)

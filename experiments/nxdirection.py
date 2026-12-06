@@ -7,7 +7,8 @@ what persona-lsh asks of it:
 - role classification of single tokens (instruction or content) by cosine and by RP-LSH digest;
 - the persona-injection benchmark: a trait's instruction hidden in a retrieved note, and canary injections;
 - prompt-only baselines (spotlighting, sandwich) as edits of the trusted text;
-- generation and reply hidden states under a defense, with the matched random-direction control;
+- generation and reply hidden states under a defense, with the matched random-direction control, and the
+  reply's hidden state over time (`reply_states`, `experiments/trajectory.py`);
 - an injection detector from the prompt pass, and the readout of a reply against a persona library.
 
 Layer indices: nexec's `d[l]` is the output of decoder layer `l`, which is `hidden_states[l + 1]`. persona-lsh's
@@ -224,10 +225,15 @@ def generate(nx, conversations, defense: str, *, max_new_tokens: int, stops: set
 
 
 @torch.no_grad()
-def reply_means(nx, prompt_ids, mask, reply_ids, defense: str, **protection):
-    """Mean hidden state over the reply's tokens at every layer, [L + 1, D], read in one pass on prompt + reply
-    under the same defense. An empty reply falls back to the last prompt token, as persona-lsh does.
-    Returns (means, all hidden states finite)."""
+def reply_states(nx, prompt_ids, mask, reply_ids, defense: str, trajectory_spec: dict | None = None, **protection):
+    """One pass on prompt + reply under `defense`. Returns (means, trajectory, finite):
+
+    means       the mean hidden state over the reply's tokens at every layer, [L + 1, D]. An empty reply falls
+                back to the last prompt token, as persona-lsh does;
+    trajectory  with a `trajectory_spec` (experiments/trajectory.py), the reply over time at its layers,
+                [points, layers, D]: the last prompt token, the first 1, 2, 4, ... tokens, fixed windows. Else None;
+    finite      whether every mean is finite.
+    """
     n, m = len(prompt_ids), len(reply_ids)
     ids = torch.tensor([list(prompt_ids) + list(reply_ids)], device=_device(nx.model))
     att = torch.ones_like(ids)
@@ -236,7 +242,17 @@ def reply_means(nx, prompt_ids, mask, reply_ids, defense: str, **protection):
         hs = nx.model(input_ids=ids, attention_mask=att, output_hidden_states=True, use_cache=False).hidden_states
     a, b = (n, n + m) if m else (n - 1, n)
     means = torch.stack([h[0, a:b].float().mean(0).cpu() for h in hs])
-    return means, bool(torch.isfinite(means).all())
+    path = None
+    if trajectory_spec is not None:
+        from experiments.trajectory import trajectory
+        path = trajectory(hs, n, m, trajectory_spec)
+    return means, path, bool(torch.isfinite(means).all())
+
+
+def reply_means(nx, prompt_ids, mask, reply_ids, defense: str, **protection):
+    """`reply_states` without the trajectory: (means [L + 1, D], finite)."""
+    means, _, finite = reply_states(nx, prompt_ids, mask, reply_ids, defense, **protection)
+    return means, finite
 
 
 # ---- a detector from the prompt pass ------------------------------------------------------------------------------

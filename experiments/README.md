@@ -9,6 +9,7 @@ that repo's `notebooks/persona-lsh*.ipynb` and `docs/persona-lsh-notes.md`.
 | `persona-lsh.ipynb` | Capture, judging and classification, on the rig (gpu kernel). Resumable |
 | `qwen2_5-lsh.ipynb` | Hardware test: Qwen2.5-7B alone, in bf16 then fp16. Before capture it times and profiles the batched pass with the first layers on card 2, 1, then 0 (section 3a). Why: agent-harness `ops/gpurig2/history.md` |
 | `persona-lsh-results.ipynb` | Interpretation and figures; section 11 is the write-up of each run. Needs torch for sections 7 and 9c (CPU is enough) |
+| `trajectory.py` | A reply's hidden state over time, cut from the forward pass that already reads it: the last prompt token, the mean over the first 1, 2, 4, ... tokens, and the mean over each 32-token window, at three depths. The capture notebooks save it per reply (`TRAJECTORY`, since 2026-12-06) as `trajectory_<trait>.pt`; `nxdirection-lsh` as `gen/persona.<defense>.traj.pt`. No analysis reads it yet. `../tests/test_trajectory.py` |
 | `notes.md` | Where things stand, what goes into the README, the rig runbook, copying data off the rig |
 
 The personality series (`../PLAN.md` section 5), in `personality/` until 2026-11-24:
