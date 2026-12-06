@@ -26,6 +26,19 @@ rating itself on 136 inventory items under nine prompts). Its factor directions 
 cross-reference with persona-lsh was a null; `hexaco-lsh` replaced it. The results are in `../PLAN.md` section 5
 and the notebooks in git history (last at commit `b5bfd51`, under `personality/`).
 
+The injection series (README direction 5; prepared 2026-12-05, not yet run):
+
+| File | What |
+|---|---|
+| `nxdirection-lsh.ipynb` | [NXDirection](https://research.nvidia.com/ai-security/nxdirection-no-execute-along-instruction-direction) (NVIDIA, 2026-10) on the rig's plain-reply models, through [nexec](https://github.com/ThePeeps191/nexec) pinned at `a6a4118`. Per model: the instruction direction and its gate; token roles by cosine and RP-LSH; attack success and clean utility undefended, under NX and under a random-direction control, on BIPIA, canary injections and persona injections (a trait's instruction hidden in a retrieved note); a detector from digests of the untrusted tokens; the reply's digest against a persona-lsh library. On the rig (gpu kernel), writes to `~/nxdirection-lsh-output/`. Its rig cells are copies of `persona-lsh.ipynb`'s. No long-thinking runs |
+| `nxdirection.py` | Its helpers: role scores, the persona and canary injections, prompt-only baselines, generation and reply hidden states under a defense, the detector scores, the library readout. `../tests/test_nxdirection.py` runs them on a tiny random model (CPU) |
+
+Setup for it, once per machine (`--no-deps` keeps nexec's `torch>=2.13` from replacing the cards' build):
+```bash
+git clone https://github.com/ThePeeps191/nexec ~/nexec && git -C ~/nexec checkout a6a41185b7bd231ae94b0fe780bbfa65b634ee55
+pip install --no-deps -e ~/nexec && pip install safetensors nltk emoji langdetect thefuzz
+```
+
 The research plan is [`../PLAN.md`](../PLAN.md).
 
 ## What stays in agent-harness
