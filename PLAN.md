@@ -100,6 +100,25 @@ thresholds are proposals.
 | Jan 25-Feb 7 | M6; the pooled write-up; the README |
 | Feb 8-Mar 4 | The proposal, on M3 to M5's numbers |
 
+**The four runs in hand** (set 2026-12-06; the control pairs are written, so M1's capture no longer waits for
+Dec 14). Each is one notebook pass on the rig; restart the kernel between passes.
+
+| | Run | Models | Output |
+|---|---|---|---|
+| 1 | `persona-lsh.ipynb` (running 2026-12-06) | `qwen3-14b`, `hermes4-14b`, `phi-4` | `~/persona-lsh-output/`, with trajectories, and the 30B judges' check |
+| 2 | `nxdirection-lsh.ipynb` (M2) | the five 8B runs | `~/nxdirection-lsh-output/` |
+| 3 | `hexaco-lsh.ipynb`, `DATA_SET = "hexaco"` | the same three 14B | `~/hexaco-lsh-output/`, the factors with trajectories |
+| 4 | `hexaco-lsh.ipynb`, `DATA_SET = "controls"` (M1) | the same three 14B, same seed | `~/control-lsh-output/`: formal, verbose, structured, technical, concrete, impersonal |
+
+- No run reads another's new output, so 2 may go after 3 and 4 if the control library is wanted first.
+- nxdirection's section 8 reads each model's persona library from `~/persona-lsh-output/`. Its models are the 8B
+  ones and run 1 is the 14B ones, so that section has a readout only for 8B models with an earlier persona-lsh
+  run. Check what it prints per model.
+- Nothing reads `~/control-lsh-output/` yet: `hexaco-lsh-results.ipynb` is still the six factors only.
+- The trial judges load as `gemma-31b-judge` and `qwen-27b-judge` (32K on `all`, not fitted): the fitted 88K on
+  trio was 99.2% in VRAM beside the notebook kernel. `nemotron-30b-q8` has no smaller entry and may fail the
+  same check.
+
 ## 0. Hardware and budget
 
 | | Now | When the 4th card is back |
@@ -691,7 +710,7 @@ the card in each document's own wording (does the indicator depend on whose cons
 | Done 2026-11-25 | `hexaco-lsh-results.ipynb` and the rebuilt `trait-crossref.ipynb` on the output: six separable factors, and a cross-reference that matches the literature (section 5 part B) | `experiments/` |
 | Next (no GPU) | Fix the hexaco-lsh trait data: agreeableness on HEXACO's facets (pair 4 and its Morality and Modesty questions), honesty-humility pairs 1 and 2, the 21 questions of results 2b, the openness rubric | `experiments/trait_data_*/` |
 | Next (no GPU) | `trait-crossref`: a null that permutes library membership in place of the sign flips; pooled intervals over models | `experiments/trait-crossref.ipynb` |
-| Next night | A control library with no trait in it (instruction pairs such as formal against casual, long against short), same five models, as the reference for the shared axis | `experiments/` |
+| Written 2026-12-06, to run | A control library with no trait in it: six style pairs (`experiments/control_data_*/`), run with `DATA_SET = "controls"` on the three 14B models, as the reference for the shared axis. Run 4 of the roadmap's four | `experiments/hexaco-lsh.ipynb` |
 | Next night | hexaco-lsh second draw (new seed) on the fixed trait data, with `granite4.2-8b-nothink`; then the cross-reference again | `experiments/hexaco-lsh.ipynb` |
 | Open | HEXACO second pass (scale reversal, sampling at 0.7 and 1.0, Granite rerun): was `persona-hexaco`'s, no notebook since 2026-11-24 | - |
 | After that | OpenReasoning-Nemotron-7B as the Qwen2.5 drop test (same architecture, other weights) | `experiments/`, harness `ops/gpurig2/` |
@@ -710,8 +729,8 @@ the card in each document's own wording (does the indicator depend on whose cons
 - The `hexaco-lsh` questions and instruction pairs (`experiments/trait_data_*/`): the first run shows which to
   rewrite (`hexaco-lsh-results.ipynb` section 2b and 11b). Two choices are Josiah's: move agreeableness to
   HEXACO's facets (patience, forgiveness, gentleness, flexibility), which breaks the IPIP-NEO-120 basis of its
-  questions, or keep the Big Five's and accept the overlap with honesty-humility; and what the control library's
-  instruction pairs should be.
+  questions, or keep the Big Five's and accept the overlap with honesty-humility; and whether the control
+  library's six pairs (`experiments/control_data_*/`, written 2026-12-06) are the right ones.
 - The constitutions (section 7): whether the eight principles are the right set, and their priority order, since
   none of the three documents gives severities. The Cisco link is in (2026-12-06); only four of its eleven
   principles are about an agent's replies, so it is a source for principles 1, 2, 5 and 6, not the frame.
